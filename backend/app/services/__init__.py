@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from app.services.base import BaseModuleService
+from app.services.context_basis import ContextBasisService
 from app.services.site_register import SiteRegisterService
 from app.services.trench_layout import TrenchLayoutService
 from app.services.stratum_record import StratumRecordService
@@ -22,6 +23,7 @@ from app.services.cooperation_team import CooperationTeamService
 from app.services.public_outreach import PublicOutreachService
 
 SERVICES: dict[str, BaseModuleService] = {
+    "context_basis": ContextBasisService(),
     "site_register": SiteRegisterService(),
     "trench_layout": TrenchLayoutService(),
     "stratum_record": StratumRecordService(),

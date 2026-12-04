@@ -3,6 +3,8 @@ from __future__ import annotations
 from typing import Any
 
 SEED_ROWS: dict[str, list[dict[str, Any]]] = {
+  # 层位解析依据与交接台受理台账：运行期产生，初始为空。
+  "context_basis": [],
   "site_register": [
     {
       "id": 1,

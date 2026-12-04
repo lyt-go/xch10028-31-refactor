@@ -12,6 +12,11 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
 from app.routers import ROUTERS
+from app.schemas import (
+    ArtifactConfirmationPayload,
+    DepthWithdrawPayload,
+    ReopenAttributionPayload,
+)
 from app.services import service_for
 from app.store import store
 
@@ -214,6 +219,56 @@ def dating_summary() -> dict[str, Any]:
     if svc is None:
         raise HTTPException(status_code=500, detail="测年服务未注册")
     return svc.dating_summary()
+
+
+# --- 层位解析依据 / 交接台：现场确认受理、深度复核撤回与重开 ---
+
+
+def _context_service():
+    svc = service_for("context_basis")
+    if svc is None:
+        raise HTTPException(status_code=500, detail="层位解析依据服务未注册")
+    return svc
+
+
+@app.post("/api/handoff/artifacts/{artifact_id}/confirmation")
+def accept_artifact_confirmation(artifact_id: int, payload: ArtifactConfirmationPayload) -> dict[str, Any]:
+    """交接台受理带双签现场证据的遗物现场确认申请，返回受理号。"""
+    svc = _context_service()
+    entry, message = svc.accept_artifact_confirmation(artifact_id, payload.model_dump())
+    if entry is None:
+        raise HTTPException(status_code=400, detail=message)
+    return {"ok": True, "message": message, "entry": entry}
+
+
+@app.post("/api/handoff/strata/{stratum_code}/depth-review/withdraw")
+def withdraw_depth_review(stratum_code: str, payload: DepthWithdrawPayload) -> dict[str, Any]:
+    """地层组撤回该层入库可用状态，仅影响未核清的层厚部分。"""
+    svc = _context_service()
+    entry, message = svc.withdraw_depth_review(stratum_code, payload.model_dump())
+    if entry is None:
+        raise HTTPException(status_code=400, detail=message)
+    return {"ok": True, "message": message, "entry": entry}
+
+
+@app.post("/api/handoff/artifacts/{artifact_id}/attribution/reopen")
+def reopen_attribution(artifact_id: int, payload: ReopenAttributionPayload) -> dict[str, Any]:
+    """打开原归属再办入库，并指定负责校订的重测负责人。"""
+    svc = _context_service()
+    entry, message = svc.reopen_attribution(artifact_id, payload.model_dump())
+    if entry is None:
+        raise HTTPException(status_code=400, detail=message)
+    return {"ok": True, "message": message, "entry": entry}
+
+
+@app.get("/api/handoff/artifacts/{artifact_id}/available-handoffs")
+def available_handoffs(artifact_id: int) -> dict[str, Any]:
+    """借层位解析依据查询已受理藏品当前可继续办理的交接动作。"""
+    svc = _context_service()
+    result = svc.available_handoffs(artifact_id)
+    if not result.get("ok"):
+        raise HTTPException(status_code=404, detail=result.get("message", "查询失败"))
+    return result
 
 
 # 资源路由含 /api/{module}，必须放在固定路径之后注册，

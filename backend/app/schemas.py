@@ -29,3 +29,23 @@ class EntryPayload(BaseModel):
 class ActionPayload(BaseModel):
     action: str
     remark: str | None = None
+
+
+class ArtifactConfirmationPayload(BaseModel):
+    """交接台受理遗物现场确认申请所需的双签现场证据。"""
+    双签现场证据: str
+    双签人员: str
+    记录人: str | None = None
+    备注说明: str | None = None
+
+
+class DepthWithdrawPayload(BaseModel):
+    """地层组撤回入库可用状态（仅限未核清的层厚部分）。"""
+    记录人: str | None = None
+    备注说明: str | None = None
+
+
+class ReopenAttributionPayload(BaseModel):
+    """重开原归属时，测量证据归给负责校订的重测负责人。"""
+    重测负责人: str
+    备注说明: str | None = None

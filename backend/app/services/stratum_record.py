@@ -2,6 +2,7 @@
 from __future__ import annotations
 from typing import Any
 from app.services.base import BaseModuleService
+from app.services.context_basis import ContextBasisService
 from app.store import store
 
 
@@ -23,17 +24,28 @@ class StratumRecordService(BaseModuleService):
     ]
 
     def stratum_profile(self, trench_code: str = "") -> dict[str, Any]:
-        """地层柱状图数据：按深度排序并附加包含物和土样信息。"""
+        """地层柱状图数据：按深度排序并附加包含物和土样信息。
+
+        探方与层号的解析统一走层位解析依据（ContextBasisService），与遗物办理
+        共用同一份解析；同号层只在所属探方内命中，输出字段与层序口径保持不变。
+        """
+        basis_service = ContextBasisService()
         strata = store.rows(self.MODULE)
         if trench_code:
             strata = [s for s in strata if str(s.get("所属探方", "")) == trench_code]
         result = []
         for s in strata:
-            stratum_code = s.get("层位编号", "")
+            stratum_code = str(s.get("层位编号", ""))
+            # 统一解析依据：剖面与遗物办理不再各自解析探方/层号。
+            basis = basis_service.resolve_stratum(
+                stratum_code, str(s.get("所属探方", "")))
+            resolved_code = basis["code"] if basis else stratum_code
             artifacts = [r for r in store.rows("artifact_register")
-                         if str(r.get("出土层位", "")) == stratum_code]
+                         if str(r.get("出土层位", "")) == resolved_code
+                         and (not trench_code or str(r.get("出土地点", "")) == str(s.get("所属探方", "")))]
             samples = [r for r in store.rows("soil_sample_tag")
-                       if str(r.get("取样层位", "")) == stratum_code]
+                       if str(r.get("取样层位", "")) == resolved_code
+                       and (not trench_code or str(r.get("取样探方", "")) == str(s.get("所属探方", "")))]
             result.append({
                 "id": s["id"], "code": stratum_code,
                 "trench": s.get("所属探方", ""),
